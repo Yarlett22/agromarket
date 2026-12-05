@@ -50,6 +50,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HTTP_RELATIVE_PATH: /auth          # se publica detrás del gateway en https://.../auth
       KC_PROXY_HEADERS: xforwarded          # confía en X-Forwarded-* del gateway (TLS termina en el WAF)
+      KC_METRICS_ENABLED: "true"          # métricas para Prometheus (puerto 9000)
       KC_HOSTNAME_STRICT: "false"
       KC_HEALTH_ENABLED: "true"
     volumes:
@@ -88,6 +89,8 @@ services:
       order-service: { condition: service_started }
       notification-service: { condition: service_started }
       analytics-service: { condition: service_started }
+      metrics-exporter: { condition: service_started }
+      grafana: { condition: service_started }
     restart: unless-stopped
 
   # ===================== BACKEND (Go) =====================
@@ -130,6 +133,48 @@ services:
   analytics-service:
     <<: *go-service
     build: { context: ./services, args: { SERVICE: analytics } }
+
+  # ===================== MONITOREO (Prometheus + Grafana) =====================
+  # Metrics Exporter: recibe los logs del gateway (syslog) y las métricas de negocio
+  metrics-exporter:
+    build: { context: ./services, args: { SERVICE: metrics } }
+    environment:
+      ANALYTICS_URL: http://analytics-service:8005/analytics
+    restart: unless-stopped
+
+  nats-exporter:
+    image: natsio/prometheus-nats-exporter:latest
+    command: ["-varz", "-connz", "-subz", "http://nats:8222"]
+    depends_on:
+      nats: { condition: service_started }
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      metrics-exporter: { condition: service_started }
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"          # el panel se puede ver sin iniciar sesión (solo lectura)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/agromarket.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      prometheus: { condition: service_started }
+    restart: unless-stopped
 
   # ===================== EVENT BUS (NATS con TLS) =====================
   nats:

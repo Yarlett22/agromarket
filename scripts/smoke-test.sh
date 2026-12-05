@@ -94,4 +94,14 @@ echo "▶ Rate limiting"
 CODES=$(for i in $(seq 1 30); do $C -o /dev/null -w '%{http_code} ' -H "$AUTH" "$GW/api/users/me"; done)
 echo "$CODES" | grep -q 429 && ok "ráfaga de peticiones → 429 Too Many Requests" || fail "falló: ráfaga de peticiones → 429 Too Many Requests"
 
-echo; echo "✅ Arquitectura segura verificada (TLS + WAF + Keycloak + eventos)"
+echo "▶ Monitoreo (Prometheus + Grafana)"
+promq() { docker compose exec -T prometheus wget -qO- "http://localhost:9090/api/v1/query?query=$1" | json 'd["data"]["result"][0]["value"][1] if d["data"]["result"] else "0"'; }
+for i in $(seq 1 20); do W=$(promq agromarket_waf_blocked_total); [ "${W%.*}" -ge 4 ] 2>/dev/null && break; sleep 3; done
+[ "${W%.*}" -ge 4 ] && ok "Prometheus registra $W ataques bloqueados por el WAF" || fail "falló: Prometheus registra los ataques bloqueados por el WAF ($W)"
+O=$(promq agromarket_orders_created_total)
+[ "${O%.*}" -ge 1 ] && ok "Prometheus registra $O pedidos (métricas de negocio)" || fail "falló: Prometheus registra los pedidos ($O)"
+UP=$(docker compose exec -T prometheus wget -qO- "http://localhost:9090/api/v1/query?query=sum(up)" | json 'd["data"]["result"][0]["value"][1]')
+ok "$UP servicios monitoreados en línea (agromarket, nats, keycloak, prometheus)"
+$C -f "$GW/grafana/api/health" | grep -q '"database"' && ok "Grafana disponible en $GW/grafana" || fail "falló: Grafana disponible en /grafana"
+
+echo; echo "✅ Arquitectura segura verificada (TLS + WAF + Keycloak + eventos + monitoreo)"

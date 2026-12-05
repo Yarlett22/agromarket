@@ -140,6 +140,21 @@ with sync_playwright() as p:
     except Exception as e:  # la consola es opcional para el CI
         print("consola Keycloak:", e)
 
+    # ---------- Grafana (monitoreo) ----------
+    try:
+        g = ctx.new_page()
+        g.set_viewport_size({"width": 1600, "height": 1000})
+        for _ in range(8):  # algo de tráfico para las gráficas
+            ctx.request.get(GW + "/api/catalog/products")
+            ctx.request.get(GW + "/api/catalog/products?q=1'%20OR%20'1'='1")
+        time.sleep(12)
+        g.goto(GW + "/grafana/d/agromarket/agromarket?orgId=1&kiosk&from=now-15m&to=now")
+        g.wait_for_selector("text=Ataques bloqueados", timeout=60000)
+        time.sleep(8)
+        g.screenshot(path="shots/16-grafana.png")
+    except Exception as e:
+        print("grafana:", e)
+
     m = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, ignore_https_errors=True).new_page()
     m.goto(GW)
     m.wait_for_selector(".card")

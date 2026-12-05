@@ -215,3 +215,16 @@ La carpeta [`mobile/`](mobile/) contiene la app nativa hecha con **React Native 
 
 - **APK Android:** sección *Releases* → `AgroMarket.apk`.
 - **Expo Go:** `cd mobile && npm install && npx expo start` y escanear el QR.
+
+## 📊 Monitoreo (Prometheus + Grafana)
+
+`docker compose` levanta también la capa de **observabilidad**:
+
+| Contenedor | Función |
+|---|---|
+| `metrics-exporter` (Go) | Recibe el log de cada petición del gateway (syslog) y las métricas de negocio del Analytics Service |
+| `nats-exporter` | Métricas del Event Bus NATS |
+| `prometheus` | Recolecta las métricas cada 5 s (también de Keycloak) |
+| `grafana` | Dashboard **AgroMarket — Monitoreo** en **https://localhost:8443/grafana** |
+
+El dashboard muestra pedidos, pagos, ventas, ataques bloqueados por el WAF, logins en Keycloak, tráfico por código HTTP, eventos en NATS, productos más vendidos, latencia por ruta y el estado de cada servicio. Se ve sin iniciar sesión; para editar: `admin` / `admin`.

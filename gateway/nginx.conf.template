@@ -24,6 +24,8 @@ http {
     '"method":"$request_method","uri":"$request_uri","status":$status,"tls":"$ssl_protocol",'
     '"upstream":"$upstream_addr","req_time":$request_time,"user":"$auth_user_id"}';
   access_log /dev/stdout gateway;
+  # Copia de cada petición al Metrics Exporter (syslog UDP) → Prometheus → Grafana
+  access_log syslog:server=metrics-exporter:5514,tag=gateway,nohostname gateway;
   error_log  /dev/stderr warn;
 
   # ---------- Rate limiting ----------
@@ -40,6 +42,7 @@ http {
   upstream analytics_service    { server analytics-service:8005; }
   upstream keycloak             { server keycloak:8080; }
   upstream web                  { server web:80; }
+  upstream grafana              { server grafana:3000; }
 
   # Host público (detrás de otro proxy, p. ej. Codespaces, se respeta X-Forwarded-Host)
   map $http_x_forwarded_host $public_host { ""  $http_host;   default $http_x_forwarded_host; }
@@ -156,6 +159,13 @@ http {
     location @waf_blocked {
       default_type application/json;
       return 403 '{"error":"petición bloqueada por el WAF (ModSecurity + OWASP CRS)"}';
+    }
+
+    # ---------- Monitoreo: Grafana (dashboards de Prometheus) ----------
+    location /grafana/ {
+      proxy_pass http://grafana;
+      proxy_set_header Host              $host;
+      proxy_set_header X-Forwarded-Proto https;
     }
 
     # ---------- Frontend (React + Webpack 5, PWA) ----------

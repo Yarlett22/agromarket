@@ -103,5 +103,8 @@ O=$(promq agromarket_orders_created_total)
 UP=$(docker compose exec -T prometheus wget -qO- "http://localhost:9090/api/v1/query?query=sum(up)" | json 'd["data"]["result"][0]["value"][1]')
 ok "$UP servicios monitoreados en línea (agromarket, nats, keycloak, prometheus)"
 $C -f "$GW/grafana/api/health" | grep -q '"database"' && ok "Grafana disponible en $GW/grafana" || fail "falló: Grafana disponible en /grafana"
+GQ=$($C -o /tmp/gq.json -w '%{http_code}' -X POST "$GW/grafana/api/ds/query" -H "Content-Type: application/json" -H "Origin: $GW" \
+  -d '{"queries":[{"refId":"A","datasource":{"type":"prometheus","uid":"prometheus"},"expr":"sum by (status) (rate(agromarket_gateway_requests_total[1m]))","instant":true}],"from":"now-5m","to":"now"}')
+[ "$GQ" = "200" ] && ok "Grafana consulta a Prometheus a través del gateway" || { head -c 300 /tmp/gq.json; echo; fail "falló: consulta de Grafana → HTTP $GQ"; }
 
 echo; echo "✅ Arquitectura segura verificada (TLS + WAF + Keycloak + eventos + monitoreo)"

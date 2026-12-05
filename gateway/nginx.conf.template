@@ -164,7 +164,7 @@ http {
     # ---------- Monitoreo: Grafana (dashboards de Prometheus) ----------
     location /grafana/ {
       proxy_pass http://grafana;
-      proxy_set_header Host              $host;
+      proxy_set_header Host              $http_host;   # con puerto: Grafana compara Origin y Host (CSRF)
       proxy_set_header X-Forwarded-Proto https;
     }
 

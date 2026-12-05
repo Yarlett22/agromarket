@@ -144,6 +144,8 @@ with sync_playwright() as p:
     try:
         g = ctx.new_page()
         g.set_viewport_size({"width": 1600, "height": 1000})
+        g.on("response", lambda r: print("grafana-api", r.status, r.url[:90], (r.text()[:200] if r.status >= 400 else "")) if "/api/" in r.url else None)
+        g.on("console", lambda m: print("grafana-console", m.text[:200]) if m.type == "error" else None)
         for _ in range(8):  # algo de tráfico para las gráficas
             ctx.request.get(GW + "/api/catalog/products")
             ctx.request.get(GW + "/api/catalog/products?q=1'%20OR%20'1'='1")

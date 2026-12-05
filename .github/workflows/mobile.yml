@@ -6,6 +6,8 @@ on:
     paths: ['mobile/**', '.github/workflows/mobile.yml']
   workflow_dispatch:
 
+permissions: { contents: write }
+
 jobs:
   apk:
     name: Compilar AgroMarket.apk (React Native → Android)
@@ -28,3 +30,11 @@ jobs:
       - run: cp android/app/build/outputs/apk/release/app-release.apk AgroMarket.apk && ls -lh AgroMarket.apk
       - uses: actions/upload-artifact@v4
         with: { name: AgroMarket-apk, path: mobile/AgroMarket.apk }
+      - name: Publicar el APK en Releases (link fijo de descarga)
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete movil --yes --cleanup-tag || true
+          gh release create movil AgroMarket.apk --target "$GITHUB_SHA" --latest \
+            --title "AgroMarket Móvil — APK Android" \
+            --notes "App nativa de AgroMarket hecha con React Native (Expo). Descárgala en el celular Android, instálala (permite *instalar apps desconocidas*) y escribe la dirección del túnel que muestra \`docker compose logs tunnel\`. Usuario: demo / demo1234."

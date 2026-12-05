@@ -39,7 +39,7 @@ module.exports = (_env, argv) => {
             clientsClaim: true,
             skipWaiting: true,
             navigateFallback: '/index.html',
-            navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /silent-check-sso/],
+            navigateFallbackDenylist: [/^\/grafana/, /^\/api\//, /^\/auth\//, /silent-check-sso/],
             runtimeCaching: [
               { urlPattern: /\/api\/catalog\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'catalog-api' } },
             ],

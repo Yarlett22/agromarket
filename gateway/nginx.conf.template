@@ -162,6 +162,7 @@ http {
     }
 
     # ---------- Monitoreo: Grafana (dashboards de Prometheus) ----------
+    location = /grafana { return 301 /grafana/; }
     location /grafana/ {
       # Grafana tiene su propia autenticación; el WAF da falsos positivos con las consultas PromQL
       modsecurity off;

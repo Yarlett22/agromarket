@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "AgroMarket",
+    "slug": "agromarket",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "pe.uni.agromarket"
+    },
+    "android": {
+      "package": "pe.uni.agromarket",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#1F3B2D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "agromarket",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1F3B2D"
+    }
+  }
+}

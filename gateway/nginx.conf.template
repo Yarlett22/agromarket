@@ -43,7 +43,12 @@ http {
 
   # Host público (detrás de otro proxy, p. ej. Codespaces, se respeta X-Forwarded-Host)
   map $http_x_forwarded_host $public_host { ""  $http_host;   default $http_x_forwarded_host; }
-  map $http_x_forwarded_host $public_port { ""  $server_port; default 443; }
+  # Túnel HTTPS público (Cloudflare) para la app móvil: el cliente entra por el 443 del túnel
+  map "$http_x_forwarded_host|$http_host" $public_port {
+    "~^\|.*\.trycloudflare\.com$" 443;
+    "~^\|"                         $server_port;
+    default                         443;
+  }
 
   # ---------- HTTP :8080 → redirección obligatoria a HTTPS ----------
   server {

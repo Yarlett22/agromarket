@@ -19,6 +19,7 @@ import (
 	"log"
 	"math/big"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,9 +32,10 @@ import (
 var (
 	db       *sql.DB
 	realmURL = common.Env("KEYCLOAK_REALM_URL", "http://keycloak:8080/auth/realms/agromarket") // red interna
-	clientID = common.Env("KEYCLOAK_CLIENT_ID", "agromarket-web")
-	realm    = common.Env("KEYCLOAK_REALM", "agromarket")
-	ids      sync.Map // sub de Keycloak → id local (caché)
+	// Clientes OIDC aceptados: la web (React PWA) y la app móvil (React Native)
+	clientIDs = strings.Split(common.Env("KEYCLOAK_CLIENT_IDS", "agromarket-web,agromarket-mobile"), ",")
+	realm     = common.Env("KEYCLOAK_REALM", "agromarket")
+	ids       sync.Map // sub de Keycloak → id local (caché)
 )
 
 // ---------------- JWKS: llaves públicas de Keycloak ----------------
@@ -135,7 +137,7 @@ func parse(r *http.Request) (*claims, error) {
 	if !strings.HasSuffix(c.Issuer, "/realms/"+realm) {
 		return nil, fmt.Errorf("emisor no confiable: %s", c.Issuer)
 	}
-	if c.Azp != clientID {
+	if !slices.Contains(clientIDs, c.Azp) {
 		return nil, fmt.Errorf("token emitido para otro cliente: %s", c.Azp)
 	}
 	return c, nil

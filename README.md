@@ -202,3 +202,16 @@ agromarket/
 - **Data ownership:** cada servicio usa su propio esquema. El Catalog Service no lee la tabla del Inventory, sino que mantiene su copia del stock **consumiendo `StockUpdated`** (consistencia eventual).
 - **Respuesta `202 Accepted`:** el pedido se acepta al instante y el resto se procesa de forma asíncrona. El frontend consulta el estado periódicamente.
 
+## 📱 App móvil (React Native) — Android y iPhone
+
+La carpeta [`mobile/`](mobile/) contiene la app nativa hecha con **React Native + Expo**: un solo código para Android y iPhone, conectada al mismo API Gateway (TLS + WAF + Keycloak). Para que el celular llegue a la laptop desde cualquier red, `docker compose` levanta un **túnel HTTPS de Cloudflare** con certificado válido (`docker compose logs tunnel` muestra la URL).
+
+| Pantalla | Qué demuestra |
+|---|---|
+| Conexión | TLS 1.3 y WAF activos en el gateway |
+| Ingreso | Keycloak (OIDC), cliente `agromarket-mobile`, JWT RS256 |
+| Catálogo y pedido | Pedido → evento en NATS → pagos/inventario/notificaciones |
+| Cuenta | Detalles del token y del canal cifrado |
+
+- **APK Android:** sección *Releases* → `AgroMarket.apk`.
+- **Expo Go:** `cd mobile && npm install && npx expo start` y escanear el QR.

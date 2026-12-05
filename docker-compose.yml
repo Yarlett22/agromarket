@@ -33,6 +33,15 @@ services:
       - ./scripts/gen-certs.sh:/gen-certs.sh:ro
 
   # ===================== IDENTIDAD: Keycloak (OIDC / OAuth2, JWT RS256) =====================
+  # Túnel HTTPS público con certificado válido (Cloudflare Quick Tunnel) para la app móvil.
+  # La URL https://<algo>.trycloudflare.com aparece en:  docker compose logs tunnel
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-tls-verify", "--url", "https://gateway:8443"]
+    depends_on:
+      gateway: { condition: service_started }
+    restart: unless-stopped
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.7
     command: ["start-dev", "--import-realm"]
@@ -88,7 +97,7 @@ services:
     environment:
       <<: *go-env
       KEYCLOAK_REALM_URL: http://keycloak:8080/auth/realms/agromarket
-      KEYCLOAK_CLIENT_ID: agromarket-web
+      KEYCLOAK_CLIENT_IDS: agromarket-web,agromarket-mobile
 
   catalog-service:
     <<: *go-service

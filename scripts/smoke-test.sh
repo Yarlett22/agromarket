@@ -42,6 +42,12 @@ FAKE="eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwiYXpwIjoiYWdyb21hcmtldC13ZWIifQ.x"
 [ "$($C -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $FAKE" "$GW/api/orders")" = "401" ] && ok "token falsificado (HS256) → 401" || fail "falló: token falsificado (HS256) → 401"
 ME=$($C -H "$AUTH" "$GW/api/users/me" | json 'd["username"]+" (roles: "+",".join(d["roles"])+")"'); ok "perfil vía User Service: $ME"
 
+echo "▶ App móvil (React Native · cliente OIDC agromarket-mobile)"
+MTOKEN=$($C -X POST "$GW/auth/realms/agromarket/protocol/openid-connect/token" \
+  -d grant_type=password -d client_id=agromarket-mobile -d scope=openid -d username=demo -d password=demo1234 | json 'd["access_token"]')
+[ -n "$MTOKEN" ] && ok "Keycloak emitió un token para la app móvil" || fail "falló: Keycloak emitió un token para la app móvil"
+[ "$($C -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $MTOKEN" "$GW/api/orders")" = "200" ] && ok "el gateway acepta el token de la app móvil → 200" || fail "falló: el gateway acepta el token de la app móvil → 200"
+
 echo "▶ WAF (ModSecurity + OWASP CRS)"
 [ "$($C -o /dev/null -w '%{http_code}' "$GW/api/catalog/products?q=1%27%20OR%20%271%27%3D%271")" = "403" ] && ok "inyección SQL → 403 bloqueado" || fail "falló: inyección SQL → 403 bloqueado"
 [ "$($C -o /dev/null -w '%{http_code}' "$GW/api/catalog/products?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E")" = "403" ] && ok "XSS → 403 bloqueado" || fail "falló: XSS → 403 bloqueado"

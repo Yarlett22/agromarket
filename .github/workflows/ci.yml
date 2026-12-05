@@ -29,10 +29,22 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
 
+  mobile:
+    name: App móvil (React Native + Expo)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo export --platform android --output-dir /tmp/bundle-android
+
   e2e:
     name: E2E — arquitectura completa en Docker
     runs-on: ubuntu-24.04   # Playwright aún no soporta Chromium en ubuntu 26.04
-    needs: [backend, frontend]
+    needs: [backend, frontend, mobile]
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +68,26 @@ jobs:
           pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           mkdir -p shots && python scripts/screenshots.py
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - name: Capturas de la app móvil (mismo código React Native, viewport Google Pixel)
+        run: |
+          cd mobile && npm ci && npx expo export --platform web --output-dir /tmp/mobile-web && cd ..
+          (cd /tmp/mobile-web && python3 -m http.server 19006 >/dev/null 2>&1 &)
+          sleep 2 && python scripts/mobile-screenshots.py
+      - name: Túnel HTTPS público para la app móvil (Cloudflare)
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 30); do
+            URL=$(docker compose logs --no-color tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | head -1)
+            [ -n "$URL" ] && break; sleep 2
+          done
+          echo "Túnel: $URL"
+          for i in $(seq 1 20); do curl -sf "$URL/api/health" && break; sleep 3; done
+          echo
+          curl -s -X POST "$URL/auth/realms/agromarket/protocol/openid-connect/token" \
+            -d grant_type=password -d client_id=agromarket-mobile -d username=demo -d password=demo1234 \
+            | python3 -c "import sys,json; print('token por el túnel:', 'OK' if 'access_token' in json.load(sys.stdin) else 'ERROR')"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots, path: shots/ }

@@ -156,6 +156,10 @@ with sync_playwright() as p:
         g.screenshot(path="shots/16-grafana.png")
     except Exception as e:
         print("grafana:", e)
+        try:
+            g.screenshot(path="shots/16-grafana-error.png"); print("grafana-texto:", g.inner_text("body")[:600])
+        except Exception:
+            pass
 
     m = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, ignore_https_errors=True).new_page()
     m.goto(GW)

@@ -168,6 +168,9 @@ http {
       proxy_pass http://grafana;
       proxy_set_header Host              $http_host;   # con puerto: Grafana compara Origin y Host (CSRF)
       proxy_set_header X-Forwarded-Proto https;
+      proxy_http_version 1.1;                       # WebSocket de Grafana Live
+      proxy_set_header Upgrade    $http_upgrade;
+      proxy_set_header Connection $http_connection;
     }
 
     # ---------- Frontend (React + Webpack 5, PWA) ----------

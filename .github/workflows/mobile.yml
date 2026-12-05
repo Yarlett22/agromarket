@@ -17,7 +17,8 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK del runner
+        run: echo "sdk.dir=$ANDROID_HOME" && ls $ANDROID_HOME/platforms | tail -3
       - run: npm ci
       - name: Generar el proyecto nativo Android (expo prebuild)
         run: npx expo prebuild --platform android --no-install

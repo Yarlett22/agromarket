@@ -24,9 +24,9 @@ jobs:
       - run: npm ci
       - name: Generar el proyecto nativo Android (expo prebuild)
         run: npx expo prebuild --platform android --no-install
-      - name: Compilar el APK (Gradle, arm64 — Google Pixel y la mayoría de celulares)
+      - name: Compilar el APK (Gradle, arm64 + armv7: celulares de 64 y 32 bits)
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
       - run: cp android/app/build/outputs/apk/release/app-release.apk AgroMarket.apk && ls -lh AgroMarket.apk
       - uses: actions/upload-artifact@v4
         with: { name: AgroMarket-apk, path: mobile/AgroMarket.apk }

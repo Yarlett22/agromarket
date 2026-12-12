@@ -9,7 +9,7 @@ cm() { kubectl -n $N create configmap "$1" "${@:2}" --dry-run=client -o yaml | k
 echo "[1/4] Construyendo las imágenes..."
 docker compose build
 if [ "${KIND:-}" = "1" ]; then
-  for i in $(docker compose config --images | grep '^agromarket/'); do kind load docker-image "$i"; done
+  for i in $(docker compose config --images | grep '^agromarket/'); do kind load docker-image "$i" --name "${KIND_CLUSTER:-agromarket}"; done
 fi
 
 echo "[2/4] Namespace y ConfigMaps..."

@@ -1,6 +1,6 @@
 # AgroMarket en Kubernetes — generado a partir de la arquitectura de docker-compose.yml
 #
-#   Namespace: agromarket · 19 Deployments + 1 Job (certificados) · 2 PersistentVolumeClaims
+#   Namespace: agromarket · 18 Deployments + 1 Job (certificados) · 2 PersistentVolumeClaims
 #   Entrada única: Service "gateway" tipo LoadBalancer → https://localhost:8443
 #   Desplegar:  .\k8s\desplegar.ps1   (Windows)   ·   ./k8s/desplegar.sh   (Linux / macOS)
 ---

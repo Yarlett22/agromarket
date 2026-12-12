@@ -1,0 +1,6 @@
+# Espacio de nombres que agrupa todos los recursos de AgroMarket en el clúster
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agromarket
+  labels: { part-of: agromarket }

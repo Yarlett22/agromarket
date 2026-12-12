@@ -63,6 +63,7 @@ services:
 
   # ===================== FRONTEND =====================
   web:
+    image: agromarket/web:1.0
     build: ./frontend
     restart: unless-stopped
 
@@ -96,6 +97,7 @@ services:
   # ===================== BACKEND (Go) =====================
   user-service:
     <<: *go-service
+    image: agromarket/user-service:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: user } }
     environment:
       <<: *go-env
@@ -104,10 +106,12 @@ services:
 
   catalog-service:
     <<: *go-service
+    image: agromarket/catalog-service:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: catalog } }
 
   order-service:
     <<: *go-service
+    image: agromarket/order-service:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: order } }
     environment:
       <<: *go-env
@@ -116,6 +120,7 @@ services:
   # ===================== EVENT CONSUMERS (Go) =====================
   payment-service:
     <<: *go-service
+    image: agromarket/payment-service:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: payment } }
     environment:
       <<: *go-env
@@ -124,19 +129,23 @@ services:
 
   inventory-service:
     <<: *go-service
+    image: agromarket/inventory-service:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: inventory } }
 
   notification-service:
     <<: *go-service
+    image: agromarket/notification-service:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: notification } }
 
   analytics-service:
     <<: *go-service
+    image: agromarket/analytics-service:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: analytics } }
 
   # ===================== MONITOREO (Prometheus + Grafana) =====================
   # Metrics Exporter: recibe los logs del gateway (syslog) y las métricas de negocio
   metrics-exporter:
+    image: agromarket/metrics-exporter:1.0          # misma imagen que usa Kubernetes (k8s/)
     build: { context: ./services, args: { SERVICE: metrics } }
     environment:
       ANALYTICS_URL: http://analytics-service:8005/analytics

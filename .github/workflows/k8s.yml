@@ -1,0 +1,26 @@
+name: Kubernetes
+
+on:
+  push:
+    branches: [main]
+    paths: ['k8s/**', 'services/**', 'frontend/**', 'gateway/**', 'monitoring/**', 'keycloak/**', 'db/**', 'docker-compose.yml', '.github/workflows/k8s.yml']
+  workflow_dispatch:
+
+jobs:
+  k8s:
+    name: Desplegar AgroMarket en un clúster Kubernetes (kind)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with: { cluster_name: agromarket }
+      - name: Desplegar
+        run: KIND=1 ./k8s/desplegar.sh
+      - name: Probar
+        run: ./k8s/probar.sh
+      - name: Diagnóstico
+        if: failure()
+        run: |
+          kubectl -n agromarket get all
+          kubectl -n agromarket describe pods | tail -80
+          for d in $(kubectl -n agromarket get deploy -o name); do echo "== $d"; kubectl -n agromarket logs $d --tail 15 --all-containers || true; done
